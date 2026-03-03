@@ -55,31 +55,45 @@ async def execute_once():
 @router.get("/account/balance")
 async def get_balance():
     """获取账户余额"""
-    client = get_binance_client()
-    if not client._client:
-        await client.connect()
-    balance = await client.get_account_balance()
-    return balance.model_dump()
+    try:
+        client = get_binance_client()
+        if not client._client:
+            await client.connect()
+        balance = await client.get_account_balance()
+        return balance.model_dump()
+    except Exception as e:
+        logger.error(f"获取账户余额失败: {e}")
+        from app.models import BalanceInfo
+        return BalanceInfo().model_dump()
 
 
 @router.get("/account/positions")
 async def get_positions():
     """获取当前持仓"""
-    client = get_binance_client()
-    if not client._client:
-        await client.connect()
-    positions = await client.get_positions()
-    return [p.model_dump() for p in positions]
+    try:
+        client = get_binance_client()
+        if not client._client:
+            await client.connect()
+        positions = await client.get_positions()
+        return [p.model_dump() for p in positions]
+    except Exception as e:
+        logger.error(f"获取持仓失败: {e}")
+        return []
 
 
 @router.get("/account/snapshot")
 async def get_account_snapshot():
     """获取完整账户快照"""
-    client = get_binance_client()
-    if not client._client:
-        await client.connect()
-    snapshot = await client.get_account_snapshot()
-    return snapshot.model_dump()
+    try:
+        client = get_binance_client()
+        if not client._client:
+            await client.connect()
+        snapshot = await client.get_account_snapshot()
+        return snapshot.model_dump()
+    except Exception as e:
+        logger.error(f"获取账户快照失败: {e}")
+        from app.models import AccountSnapshot
+        return AccountSnapshot().model_dump()
 
 
 # ─────────────────── 市场数据 ───────────────────
