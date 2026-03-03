@@ -90,6 +90,17 @@ class LLMConfig(BaseSettings):
         return providers[self.provider]
 
 
+class NewsConfig(BaseSettings):
+    """新闻与情绪源配置"""
+
+    model_config = SettingsConfigDict(env_prefix="NEWS_")
+
+    # CryptoPanic API
+    cryptopanic_api_key: str = ""
+    # 可选的其他新闻源配置
+    enable_news_analysis: bool = True
+
+
 class AppConfig(BaseSettings):
     """应用配置"""
 
@@ -178,6 +189,7 @@ class Settings:
         self.llm = LLMConfig()
         self.trading = TradingConfig()
         self.risk = RiskConfig()
+        self.news = NewsConfig()
 
     @classmethod
     def get(cls) -> Settings:

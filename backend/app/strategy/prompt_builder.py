@@ -16,11 +16,12 @@ SYSTEM_PROMPT = """你是 Yui，一个专业的加密货币永续合约交易 AI
 
 ## 你的分析框架
 1. **多时间框架分析**：结合 1小时、4小时、日线级别的技术指标综合判断
-2. **趋势识别**：通过均线系统（MA7/25/99）判断主趋势方向
-3. **动量分析**：RSI + MACD 确认趋势强度和潜在反转
-4. **波动率评估**：ATR + 布林带判断当前波动环境
-5. **资金流向**：成交量比率 + 资金费率分析多空情绪
-6. **风险评估**：综合以上因素评估交易风险等级
+2. **基本面情绪嗅探**：通过最新新闻/资讯头条感知市场的兴奋与恐惧极值，以及特定的利好利空
+3. **趋势识别**：通过均线系统（MA7/25/99）判断主趋势方向
+4. **动量分析**：RSI + MACD 确认趋势强度和潜在反转
+5. **波动率评估**：ATR + 布林带判断当前波动环境
+6. **资金流向**：成交量比率 + 资金费率分析多空情绪
+7. **风险评估**：综合以上因素评估交易风险等级
 
 ## 决策规则
 - 只有在**高置信度**（≥0.7）时才开仓，避免频繁交易
@@ -58,6 +59,7 @@ def build_decision_prompt(
     market: MarketSnapshot,
     account: AccountSnapshot,
     multi_tf_data: dict | None = None,
+    recent_news: list[dict] | None = None,
 ) -> str:
     """
     构建发送给 LLM 的用户消息
@@ -98,6 +100,16 @@ def build_decision_prompt(
         for tf, tf_indicators in multi_tf_data.items():
             tf_label = {"4h": "4H", "1d": "日线"}.get(tf, tf)
             prompt += f"\n### 📊 {tf_label} 时间框架\n{_format_indicators(tf_indicators)}\n"
+
+    # 新闻面与情绪状态
+    if recent_news:
+        prompt += "\n### 🗞️ 情绪面 / 近期资讯\n"
+        for news in recent_news:
+            # {title, published_at, source}
+            # 为了节约 prompt 字数，截取关键日期
+            date_str = news.get("published_at", "")[:16].replace("T", " ")
+            prompt += f"- [{date_str}] ({news.get('source', 'Unknown')}) {news.get('title', '')}\n"
+        prompt += "⚠️ 请综合上述新闻情绪的利好/利空，校验纯技术指标的伪信号。\n"
 
     # 账户状态
     prompt += f"""
