@@ -39,13 +39,13 @@ Yui 采用现代化、异步驱动的前后端分离架构设计。
 graph TD
     UI[🖥️ Next.js Web 看板] <-->|REST API| API(⚡ FastAPI 网关)
     
-    subgraph 🤖 AI 智能体核心层
-        API --> Coordinator[🧠 协调器 Coordinator]
-        Coordinator --> Market[📈 市场数据流 / WebSockets]
-        Coordinator --> Indicators[📐 技术指标计算引擎]
-        Coordinator --> LLM[💬 大模型推理引擎 DeepSeek/OpenAI]
-        Coordinator --> Risk[🛡️ 风控与资金管理]
-        Coordinator --> Execution[💸 执行引擎 / Binance Client]
+    subgraph AI_Core ["🤖 AI 智能体核心层"]
+        API --> Coordinator["🧠 协调器 Coordinator"]
+        Coordinator --> Market["📈 市场数据流 / WebSockets"]
+        Coordinator --> Indicators["📐 技术指标计算引擎"]
+        Coordinator --> LLM["💬 大模型推理引擎 DeepSeek/OpenAI"]
+        Coordinator --> Risk["🛡️ 风控与资金管理"]
+        Coordinator --> Execution["💸 执行引擎 / Binance Client"]
     end
     
     Coordinator -->|异步写入| DB[(🗄️ SQLite 账本)]
