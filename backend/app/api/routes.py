@@ -207,6 +207,41 @@ async def switch_llm_provider(provider: str):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+# ─────────────────── 新闻情报 ───────────────────
+
+@router.get("/news")
+async def get_news(symbol: str = "BTCUSDT", limit: int = 20):
+    """获取经过关键词过滤的原始新闻列表"""
+    from app.market.news_api import news_service
+    try:
+        return await news_service.fetch_latest_news(symbol, limit)
+    except Exception as e:
+        logger.error(f"获取新闻失败: {e}")
+        return []
+
+
+@router.get("/news/digest")
+async def get_news_digest(symbol: str = "BTCUSDT"):
+    """获取情报智能体的分析摘要"""
+    from app.market.news_api import news_service
+    try:
+        return await news_service.get_intelligence_digest(symbol)
+    except Exception as e:
+        logger.error(f"获取情报摘要失败: {e}")
+        return {"summary": "", "sentiment_score": 0.0, "sentiment_label": "中性", "key_events": [], "categories_hit": [], "raw_news_count": 0}
+
+
+@router.get("/news/all")
+async def get_all_news(limit: int = 50):
+    """获取全部原始新闻（不过滤）"""
+    from app.market.news_api import news_service
+    try:
+        return await news_service.get_all_raw_news(limit)
+    except Exception as e:
+        logger.error(f"获取全量新闻失败: {e}")
+        return []
+
+
 # ─────────────────── 交易历史 ───────────────────
 
 @router.get("/trades/history")

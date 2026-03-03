@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Activity, Shield, Play, Square, Settings, TrendingUp, TrendingDown, Clock, Wallet, BarChart3, Database } from 'lucide-react';
-import { agentAPI, accountAPI, riskAPI, tradeAPI, networkAPI, createMarketWS } from '@/lib/api';
+import { Activity, Shield, Play, Square, Settings, TrendingUp, TrendingDown, Clock, Wallet, BarChart3, Database, Newspaper, Zap } from 'lucide-react';
+import { agentAPI, accountAPI, riskAPI, tradeAPI, networkAPI, newsAPI, createMarketWS } from '@/lib/api';
 
 // --- Types ---
 interface AgentStatus {
@@ -115,6 +115,8 @@ export default function Dashboard() {
   const [ticker, setTicker] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [isTestnet, setIsTestnet] = useState<boolean>(false);
+  const [newsDigest, setNewsDigest] = useState<any>(null);
+  const [newsList, setNewsList] = useState<any[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
 
   const fetchData = useCallback(async () => {
@@ -129,6 +131,17 @@ export default function Dashboard() {
       if (balRes.status === 'fulfilled') setBalance(balRes.value);
       if (posRes.status === 'fulfilled') setPositions(posRes.value);
       if (netRes.status === 'fulfilled') setIsTestnet(netRes.value.testnet);
+
+      // 新闻情报拉取 (低优先级，异常不阻塞)
+      try {
+        const [digestRes, newsRes] = await Promise.allSettled([
+          newsAPI.getDigest(),
+          newsAPI.getNews(),
+        ]);
+        if (digestRes.status === 'fulfilled') setNewsDigest(digestRes.value);
+        if (newsRes.status === 'fulfilled') setNewsList(newsRes.value);
+      } catch { }
+
       setError(null);
     } catch {
       setError('无法连接核心服务节点');
@@ -425,6 +438,91 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* 📰 全球市场情报面板 */}
+        <div className="max-w-[1600px] mx-auto px-6 pb-10">
+          <div className="bg-glass rounded-3xl border border-white/5 overflow-hidden">
+            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <h3 className="text-lg font-bold flex items-center gap-2">
+                <Newspaper className="text-amber-400" size={20} />
+                全球市场情报
+              </h3>
+              {newsDigest?.analyzed_at && (
+                <span className="text-xs font-mono text-zinc-500 flex items-center gap-1">
+                  <Clock size={12} />
+                  {new Date(newsDigest.analyzed_at).toLocaleTimeString()}
+                </span>
+              )}
+            </div>
+
+            {newsDigest?.summary ? (
+              <div className="p-6 space-y-4">
+                {/* 情绪评分 */}
+                <div className="flex items-center gap-3">
+                  <span className="text-xs uppercase tracking-wider text-zinc-500 font-semibold">市场情绪</span>
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${newsDigest.sentiment_label === '利好' ? 'bg-emerald-500/20 text-emerald-400' :
+                      newsDigest.sentiment_label === '利空' ? 'bg-red-500/20 text-red-400' :
+                        'bg-zinc-700/50 text-zinc-400'
+                    }`}>
+                    {newsDigest.sentiment_label} ({newsDigest.sentiment_score > 0 ? '+' : ''}{newsDigest.sentiment_score?.toFixed(2)})
+                  </span>
+                  <span className="text-xs text-zinc-600">({newsDigest.raw_news_count} 条源数据)</span>
+                </div>
+
+                {/* 情绪色条 */}
+                <div className="h-2 w-full bg-zinc-900 rounded-full overflow-hidden border border-white/5 relative">
+                  <div className="absolute inset-0 flex">
+                    <div className="w-1/2 bg-gradient-to-r from-red-600/30 to-transparent" />
+                    <div className="w-1/2 bg-gradient-to-l from-emerald-600/30 to-transparent" />
+                  </div>
+                  <motion.div
+                    className="absolute top-0 h-full w-1 bg-white rounded-full shadow-lg shadow-white/50"
+                    initial={{ left: '50%' }}
+                    animate={{ left: `${50 + (newsDigest.sentiment_score || 0) * 50}%` }}
+                  />
+                </div>
+
+                {/* 关键事件标签 */}
+                {newsDigest.key_events?.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {newsDigest.key_events.map((evt: string, i: number) => (
+                      <span key={i} className="px-2 py-1 rounded-lg text-xs font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1">
+                        <Zap size={10} /> {evt}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* 情报摘要 */}
+                <p className="text-sm text-zinc-300 font-mono leading-relaxed border-l-2 border-cyan-500/30 pl-4">
+                  {newsDigest.summary}
+                </p>
+
+                {/* 原始新闻列表 */}
+                {newsList.length > 0 && (
+                  <div className="mt-4 space-y-1 max-h-[200px] overflow-y-auto">
+                    <div className="text-xs uppercase tracking-wider text-zinc-600 mb-2">相关新闻源 ({newsList.length})</div>
+                    {newsList.map((n: any, i: number) => (
+                      <div key={i} className="flex items-start gap-2 py-1.5 text-xs border-b border-white/[0.03] last:border-0">
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${n.category === 'crypto' ? 'bg-cyan-500/15 text-cyan-400' :
+                            n.category === 'macro' ? 'bg-blue-500/15 text-blue-400' :
+                              n.category === 'regulation' ? 'bg-purple-500/15 text-purple-400' :
+                                'bg-zinc-700/50 text-zinc-400'
+                          }`}>
+                          {n.category === 'crypto' ? '🪙' : n.category === 'macro' ? '🏦' : n.category === 'regulation' ? '🏛️' : '🌍'}
+                        </span>
+                        <span className="text-zinc-300 flex-1">{n.title}</span>
+                        <span className="text-zinc-600 shrink-0">{n.source}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-zinc-600">情报智能体正在收集全球资讯...</div>
+            )}
           </div>
         </div>
       </main>

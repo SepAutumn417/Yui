@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.execution.binance_client import get_binance_client
 from app.market.analyzer import MarketAnalyzer, MarketSnapshot
 from app.market.indicators import calculate_indicators
-from app.market.news_api import news_client
+from app.market.news_api import news_service
 from app.models import AccountSnapshot, TradeSignal, OrderSide, PositionSide
 from app.strategy.prompt_builder import SYSTEM_PROMPT, build_decision_prompt
 
@@ -99,11 +99,11 @@ class LLMEngine:
         multi_tf_data = await self._get_multi_timeframe_data(market.symbol)
         log.multi_tf_used = multi_tf_data is not None
 
-        # 获取标的相关新闻情绪面 (若未配置或拉取失败将返回空列表)
-        recent_news = await news_client.fetch_latest_news(market.symbol, limit=5)
+        # 获取标的相关新闻情报摘要 (由情报智能体预先分析)
+        news_digest = await news_service.get_intelligence_digest(market.symbol)
 
         # 构建 Prompt
-        user_prompt = build_decision_prompt(market, account, multi_tf_data, recent_news)
+        user_prompt = build_decision_prompt(market, account, multi_tf_data, news_digest)
         log.llm_request = user_prompt
 
         logger.info(f"正在请求 LLM 决策... ({self._model}, 多时间框架: {'是' if multi_tf_data else '否'})")

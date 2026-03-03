@@ -66,6 +66,13 @@ export const tradeAPI = {
     decisionLogs: (limit = 50) => fetchAPI(`/api/decisions/logs?limit=${limit}`),
 };
 
+// 新闻情报
+export const newsAPI = {
+    getNews: (symbol = 'BTCUSDT', limit = 20) => fetchAPI(`/api/news?symbol=${symbol}&limit=${limit}`),
+    getDigest: (symbol = 'BTCUSDT') => fetchAPI(`/api/news/digest?symbol=${symbol}`),
+    getAll: (limit = 50) => fetchAPI(`/api/news/all?limit=${limit}`),
+};
+
 // WebSocket 连接
 export function createMarketWS(onMessage: (data: any) => void): WebSocket | null {
     const wsBase = API_BASE.replace('http', 'ws');

@@ -1,0 +1,104 @@
+# ──────────────────────────────────────────────
+# Yui 全域新闻情报 RSS 源配置
+# 可自由增删源和关键词，系统会在下次拉取周期自动加载
+# ──────────────────────────────────────────────
+
+rss_sources:
+  # ─── 加密行业 ───
+  - name: CoinDesk
+    url: https://www.coindesk.com/arc/outboundfeeds/rss/
+    category: crypto
+
+  - name: CoinTelegraph
+    url: https://cointelegraph.com/rss
+    category: crypto
+
+  - name: Decrypt
+    url: https://decrypt.co/feed
+    category: crypto
+
+  - name: Bitcoin Magazine
+    url: https://bitcoinmagazine.com/feed
+    category: crypto
+
+  # ─── 宏观经济 / 传统金融 ───
+  - name: CNBC Economy
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258
+    category: macro
+
+  - name: Yahoo Finance
+    url: https://finance.yahoo.com/news/rssindex
+    category: macro
+
+  # ─── 央行 / 监管 ───
+  - name: Federal Reserve
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+    category: regulation
+
+  # ─── 地缘政治 / 全球时事 ───
+  - name: BBC World
+    url: https://feeds.bbci.co.uk/news/world/rss.xml
+    category: geopolitics
+
+  - name: BBC Business
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    category: macro
+
+
+# ──────────────────────────────────────────────
+# 标的 <-> 关键词映射（不区分大小写）
+# _global 中的关键词对所有标的生效
+# ──────────────────────────────────────────────
+
+symbol_keywords:
+  BTC:
+    - bitcoin
+    - btc
+    - 比特币
+    - satoshi
+
+  ETH:
+    - ethereum
+    - eth
+    - vitalik
+    - 以太坊
+
+  SOL:
+    - solana
+    - sol
+
+  BNB:
+    - binance coin
+    - bnb
+
+  XRP:
+    - ripple
+    - xrp
+
+  # 全局关键词 — 影响整个加密市场的宏观事件
+  _global:
+    - federal reserve
+    - interest rate
+    - rate cut
+    - rate hike
+    - inflation
+    - cpi
+    - gdp
+    - unemployment
+    - SEC
+    - regulation
+    - crypto regulation
+    - stablecoin
+    - tariff
+    - sanctions
+    - war
+    - geopolitical
+    - etf
+    - blackrock
+    - institutional
+    - whale
+    - liquidation
+    - halving
+    - defi
+    - hack
+    - exploit

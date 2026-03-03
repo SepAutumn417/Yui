@@ -91,14 +91,18 @@ class LLMConfig(BaseSettings):
 
 
 class NewsConfig(BaseSettings):
-    """新闻与情绪源配置"""
+    """新闻情报系统配置"""
 
     model_config = SettingsConfigDict(env_prefix="NEWS_")
 
-    # CryptoPanic API
-    cryptopanic_api_key: str = ""
-    # 可选的其他新闻源配置
+    # 是否启用新闻情报分析
     enable_news_analysis: bool = True
+    # RSS 拉取间隔 (秒)
+    rss_fetch_interval_seconds: int = 300
+    # 是否启用情报智能体 (LLM 分析摘要)
+    intelligence_enabled: bool = True
+    # 情报智能体分析间隔 (秒)，避免频繁调用 LLM
+    intelligence_interval_seconds: int = 600
 
 
 class AppConfig(BaseSettings):

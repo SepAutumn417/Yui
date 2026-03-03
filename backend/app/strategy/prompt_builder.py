@@ -59,7 +59,7 @@ def build_decision_prompt(
     market: MarketSnapshot,
     account: AccountSnapshot,
     multi_tf_data: dict | None = None,
-    recent_news: list[dict] | None = None,
+    news_digest: dict | None = None,
 ) -> str:
     """
     构建发送给 LLM 的用户消息
@@ -68,6 +68,7 @@ def build_decision_prompt(
         market: 主时间框架市场快照
         account: 账户快照
         multi_tf_data: 多时间框架指标数据 {"4h": {...}, "1d": {...}}
+        news_digest: 情报智能体分析后的结构化摘要
     """
     settings = get_settings()
 
@@ -101,15 +102,18 @@ def build_decision_prompt(
             tf_label = {"4h": "4H", "1d": "日线"}.get(tf, tf)
             prompt += f"\n### 📊 {tf_label} 时间框架\n{_format_indicators(tf_indicators)}\n"
 
-    # 新闻面与情绪状态
-    if recent_news:
-        prompt += "\n### 🗞️ 情绪面 / 近期资讯\n"
-        for news in recent_news:
-            # {title, published_at, source}
-            # 为了节约 prompt 字数，截取关键日期
-            date_str = news.get("published_at", "")[:16].replace("T", " ")
-            prompt += f"- [{date_str}] ({news.get('source', 'Unknown')}) {news.get('title', '')}\n"
-        prompt += "⚠️ 请综合上述新闻情绪的利好/利空，校验纯技术指标的伪信号。\n"
+    # 情报智能体分析摘要
+    if news_digest and news_digest.get("summary"):
+        score = news_digest.get("sentiment_score", 0.0)
+        label = news_digest.get("sentiment_label", "中性")
+        key_events = news_digest.get("key_events", [])
+
+        prompt += f"\n### 🗞️ 全球市场情报 (AI 情报智能体分析)\n"
+        prompt += f"- 市场情绪: {label} ({score:+.2f})\n"
+        if key_events:
+            prompt += f"- 关键事件: {', '.join(key_events)}\n"
+        prompt += f"- 情报摘要: {news_digest['summary']}\n"
+        prompt += "⚠️ 请结合上述情报的利好/利空信号，校验纯技术指标可能存在的伪信号。\n"
 
     # 账户状态
     prompt += f"""
