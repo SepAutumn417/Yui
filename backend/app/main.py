@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 
 from app.api.routes import router
+from app.api.websocket import ws_router
 from app.config import get_settings
 
 
@@ -55,6 +56,7 @@ app.add_middleware(
 
 # 注册路由
 app.include_router(router)
+app.include_router(ws_router)
 
 
 @app.get("/")

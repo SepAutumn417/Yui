@@ -1,7 +1,7 @@
 """
 AI Agent 协调器
 
-系统核心，协调市场分析、LLM 决策、风控审查、订单执行的完整交易循环。
+系统核心，协调 DataFeed、市场分析、LLM 决策、风控审查、订单执行的完整交易循环。
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from loguru import logger
 
 from app.config import get_settings
 from app.execution import ExecutionEngine, get_binance_client
-from app.market import MarketAnalyzer
+from app.market import MarketAnalyzer, get_data_feed
 from app.models import AccountSnapshot, TradeSignal, TradeRecord
 from app.risk import RiskManager
 from app.strategy import LLMEngine
@@ -46,7 +46,9 @@ class AgentState:
             "total_trades": self.total_trades,
             "total_pnl": self.total_pnl,
             "start_time": self.start_time.isoformat() if self.start_time else None,
-            "recent_trades": [t.model_dump() for t in self.trade_history[-10:]],
+            "recent_trades": [
+                t.model_dump() for t in self.trade_history[-10:]
+            ],
         }
 
 
@@ -60,7 +62,11 @@ class AgentCoordinator:
         self._risk = RiskManager()
         self._executor = ExecutionEngine()
         self._binance = get_binance_client()
+        self._data_feed = get_data_feed()
         self._loop_task: Optional[asyncio.Task] = None
+
+        # WebSocket 订阅者（前端实时推送用）
+        self._ws_subscribers: list = []
 
     async def start(self) -> None:
         """启动 Agent 交易循环"""
@@ -71,10 +77,24 @@ class AgentCoordinator:
         # 连接币安
         await self._binance.connect()
 
+        # 启动 DataFeed
+        settings = get_settings()
+        await self._data_feed.start(
+            symbols=[settings.trading.symbol],
+            intervals=["1m", "5m", "1h"],
+        )
+
+        # 注入 DataFeed 到分析器
+        self._market.set_data_feed(self._data_feed)
+
+        # 注册行情回调（推送给前端）
+        self._data_feed.on_kline(self._on_kline_update)
+        self._data_feed.on_ticker(self._on_ticker_update)
+
         self.state.is_running = True
         self.state.start_time = datetime.now()
         self._loop_task = asyncio.create_task(self._trading_loop())
-        logger.info("🚀 Agent 已启动")
+        logger.info("🚀 Agent 已启动（含实时行情流）")
 
     async def stop(self) -> None:
         """停止 Agent"""
@@ -85,8 +105,45 @@ class AgentCoordinator:
                 await self._loop_task
             except asyncio.CancelledError:
                 pass
+        await self._data_feed.stop()
         await self._binance.disconnect()
         logger.info("⏹️ Agent 已停止")
+
+    # ─────────────────── WS 订阅管理 ───────────────────
+
+    def add_ws_subscriber(self, ws) -> None:
+        """添加前端 WebSocket 订阅者"""
+        self._ws_subscribers.append(ws)
+
+    def remove_ws_subscriber(self, ws) -> None:
+        """移除前端 WebSocket 订阅者"""
+        if ws in self._ws_subscribers:
+            self._ws_subscribers.remove(ws)
+
+    async def _broadcast_to_subscribers(self, event: str, data: dict) -> None:
+        """向所有前端 WS 订阅者广播"""
+        import json
+        message = json.dumps({"event": event, "data": data}, default=str)
+        dead = []
+        for ws in self._ws_subscribers:
+            try:
+                await ws.send_text(message)
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            self.remove_ws_subscriber(ws)
+
+    # ─────────────────── 行情回调 ───────────────────
+
+    async def _on_kline_update(self, kline) -> None:
+        """K 线更新回调 — 推送给前端"""
+        await self._broadcast_to_subscribers("kline", kline.to_dict())
+
+    async def _on_ticker_update(self, ticker) -> None:
+        """Ticker 更新回调 — 推送给前端"""
+        await self._broadcast_to_subscribers("ticker", ticker.to_dict())
+
+    # ─────────────────── 交易循环 ───────────────────
 
     async def _trading_loop(self) -> None:
         """交易主循环"""
@@ -99,7 +156,6 @@ class AgentCoordinator:
             except Exception as e:
                 logger.error(f"交易循环异常: {e}")
 
-            # 等待下一个周期
             await asyncio.sleep(interval)
 
     async def _execute_one_cycle(self) -> None:
@@ -111,7 +167,7 @@ class AgentCoordinator:
 
         # 1. 获取市场快照
         market = await self._market.get_market_snapshot(symbol)
-        logger.info(f"📊 市场: {market.market_summary}")
+        logger.info(f"📊 市场({market.data_source}): {market.market_summary}")
 
         # 2. 获取账户状态
         account = await self._binance.get_account_snapshot()
@@ -127,12 +183,18 @@ class AgentCoordinator:
         # 4. 风控审查
         risk_result = self._risk.check(signal, account)
 
-        # 创建交易记录
         record = TradeRecord(
             signal=signal,
             risk_approved=risk_result.approved,
             risk_reject_reason=risk_result.reason if not risk_result.approved else None,
         )
+
+        # 推送决策事件给前端
+        await self._broadcast_to_subscribers("decision", {
+            "signal": signal.model_dump(),
+            "risk_approved": risk_result.approved,
+            "risk_reason": risk_result.reason,
+        })
 
         if not risk_result.approved:
             logger.warning(f"🛡️ 风控拒绝: {risk_result.reason}")
@@ -155,6 +217,10 @@ class AgentCoordinator:
                     self.state.consecutive_losses += 1
                 else:
                     self.state.consecutive_losses = 0
+
+            # 推送交易结果
+            if result:
+                await self._broadcast_to_subscribers("trade", result.model_dump())
 
         self.state.trade_history.append(record)
         logger.info("━━━ 决策周期结束 ━━━\n")

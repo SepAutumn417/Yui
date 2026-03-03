@@ -12,6 +12,7 @@ from loguru import logger
 from app.agent import get_agent
 from app.config import get_settings
 from app.execution import get_binance_client
+from app.market import get_data_feed
 
 router = APIRouter(prefix="/api", tags=["trading"])
 
@@ -98,8 +99,26 @@ async def get_market_snapshot(symbol: str = "BTCUSDT"):
     """获取市场状态快照"""
     from app.market import MarketAnalyzer
     analyzer = MarketAnalyzer()
+    # 尝试注入 DataFeed
+    data_feed = get_data_feed()
+    analyzer.set_data_feed(data_feed)
     snapshot = await analyzer.get_market_snapshot(symbol)
     return snapshot.model_dump()
+
+
+@router.get("/market/realtime/{symbol}")
+async def get_realtime_data(symbol: str = "BTCUSDT"):
+    """获取 DataFeed 实时缓存数据"""
+    data_feed = get_data_feed()
+    kline = data_feed.get_latest_kline(symbol.upper())
+    ticker = data_feed.get_latest_ticker(symbol.upper())
+    return {
+        "symbol": symbol.upper(),
+        "price": data_feed.get_latest_price(symbol.upper()),
+        "latest_kline": kline.to_dict() if kline else None,
+        "latest_ticker": ticker.to_dict() if ticker else None,
+        "kline_history_count": len(data_feed.get_kline_history(symbol.upper())),
+    }
 
 
 # ─────────────────── 风控配置 ───────────────────
