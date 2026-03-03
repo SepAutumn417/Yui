@@ -28,6 +28,10 @@ async def lifespan(app: FastAPI):
     (DATA_DIR / "db").mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "logs").mkdir(parents=True, exist_ok=True)
 
+    # 初始化数据库
+    from app.database import init_db
+    await init_db()
+
     yield
 
     # 关闭时停止 Agent

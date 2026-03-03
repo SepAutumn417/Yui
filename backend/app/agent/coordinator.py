@@ -196,9 +196,21 @@ class AgentCoordinator:
             "risk_reason": risk_result.reason,
         })
 
+        # 持久化决策日志
+        try:
+            from app.database import save_trade_record, save_decision_log
+            await save_decision_log(signal)
+        except Exception as e:
+            logger.warning(f"保存决策日志失败: {e}")
+
         if not risk_result.approved:
             logger.warning(f"🛡️ 风控拒绝: {risk_result.reason}")
             self.state.trade_history.append(record)
+            # 持久化被拒绝的记录
+            try:
+                await save_trade_record(signal, False, risk_result.reason)
+            except Exception as e:
+                logger.warning(f"保存交易记录失败: {e}")
             return
 
         # 5. 执行订单
@@ -221,6 +233,16 @@ class AgentCoordinator:
             # 推送交易结果
             if result:
                 await self._broadcast_to_subscribers("trade", result.model_dump())
+
+            # 持久化交易记录
+            try:
+                await save_trade_record(
+                    signal, True, "",
+                    order_result=result,
+                    pnl=record.pnl,
+                )
+            except Exception as e:
+                logger.warning(f"保存交易记录失败: {e}")
 
         self.state.trade_history.append(record)
         logger.info("━━━ 决策周期结束 ━━━\n")

@@ -148,8 +148,21 @@ async def update_risk_config(config: dict):
 # ─────────────────── 交易历史 ───────────────────
 
 @router.get("/trades/history")
-async def get_trade_history(limit: int = 50):
-    """获取交易历史"""
+async def get_trade_history(limit: int = 50, source: str = "memory"):
+    """获取交易历史 (source: memory=内存, db=数据库)"""
+    if source == "db":
+        from app.database import get_trade_history as db_history
+        return await db_history(limit)
     agent = get_agent()
     trades = agent.state.trade_history[-limit:]
     return [t.model_dump() for t in trades]
+
+
+@router.get("/decisions/logs")
+async def get_decision_logs(limit: int = 50, source: str = "memory"):
+    """获取 AI 决策日志"""
+    if source == "db":
+        from app.database import get_decision_logs as db_logs
+        return await db_logs(limit)
+    agent = get_agent()
+    return agent._llm.get_recent_logs(limit)
