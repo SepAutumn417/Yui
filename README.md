@@ -1,76 +1,163 @@
-# 🤖 Yui — 币安永续合约 AI 交易终端
+<div align="center">
 
-个人专属的虚拟货币永续合约 AI 交易系统。核心是一个 AI 智能体（Agent），基于 LLM 自主分析市场、制定策略、执行交易、管理风险。
+# 🤖 Yui Terminal <br> AI-Powered Perpetual Futures Trading System
 
-## ✨ 特性
+[![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green)](https://fastapi.tiangolo.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **纯 LLM 决策**：调用大语言模型进行市场分析和交易决策
-- **实时行情**：通过 WebSocket 接收币安实时市场数据
-- **智能风控**：用户可配置的风控规则引擎
-- **自动执行**：全自动下单、止损止盈管理
-- **Web 看板**：实时监控交易状态、收益曲线、AI 决策日志
+*A personal, highly-customizable autonomous trading agent driven by Large Language Models.*
 
-## 🏗️ 技术栈
+[📖 中文文档](README.md) · [🐛 报告 Bug](https://github.com/wdf4/Yui/issues) · [✨ 提出新特性](https://github.com/wdf4/Yui/issues)
 
-| 模块 | 技术 |
-|------|------|
-| 后端 | Python 3.12+ / FastAPI |
-| 交易所 | python-binance |
-| LLM | OpenAI / Claude API |
-| 数据库 | SQLite |
-| 前端 | Next.js |
+</div>
 
-## 🚀 快速开始
+---
 
-### 1. 安装依赖
+## 📖 项目简介
+
+**Yui** 是一个专注于加密货币永续合约（Perpetual Futures）的个人专属 AI 交易终端。不同于传统的依靠写死规则或网格策略的交易机器人，Yui 将市场的判断权交给了**大语言模型 (LLM)**。
+
+系统通过实时高频并发接收 Binance WebSockets 的行情数据（K线、Ticker、深度），在本地计算均线、RSI、MACD、布林带等数十种技术指标，最后结合用户预设的资金风控阈值，作为上下文（Context）输入给 DeepSeek、OpenAI 等大模型。由 AI 智能体跨时间框架（如 1m, 5m, 1h, 1d）执行缜密的市场趋势推演，并自主产生买卖 (LONG/SHORT/HOLD) 的实盘操作。
+
+## ✨ 核心特性
+
+- **🧠 纯 LLM 智能内核**：内置高度定制的 Prompt 引擎，支持对接所有主流的大语言模型，依托海量实时技术指标进行深度的多维度交易决策分析。
+- **🌐 零感网络热切换**：支持跨 Binance 主网 (Mainnet) 与测试网 (Testnet) 的无缝热切换，独立隔离两套 API 密钥，保障资金安全的同时兼顾策略低成本试错。
+- **⚡ 超低延迟行情处理**：构建于强类型的异步 WebSocket 之上，并发拉取多个标的行情（不再受限且容易超出配额的轮询 API），确保决策依据永远是秒级最新的。
+- **🛡️ 多维风控与不可变账本**：具备严谨的持仓检测与止损限制；基于本地 SQLite 构建高并发安全账本，落盘所有交易流水、收益异动与长文本 AI 决策日记。
+- **🖥️ 赛博朋克极客看板**：基于 Next.js 与 Tailwind CSS v4 打造响应式暗黑科技风 Dashboard。一屏即可掌控总体资产、个币浮盈缩影、技术面解读以及 AI 代理的心跳状态。
+
+---
+
+## 🏗️ 系统架构图
+
+Yui 采用现代化、异步驱动的前后端分离架构设计。
+
+```mermaid
+graph TD
+    UI[🖥️ Next.js Web 看板] <-->|REST API| API(⚡ FastAPI 网关)
+    
+    subgraph 🤖 AI 智能体核心层
+        API --> Coordinator[🧠 协调器 Coordinator]
+        Coordinator --> Market[📈 市场数据流 / WebSockets]
+        Coordinator --> Indicators[📐 技术指标计算引擎]
+        Coordinator --> LLM[💬 大模型推理引擎 DeepSeek/OpenAI]
+        Coordinator --> Risk[🛡️ 风控与资金管理]
+        Coordinator --> Execution[💸 执行引擎 / Binance Client]
+    end
+    
+    Coordinator -->|异步写入| DB[(🗄️ SQLite 账本)]
+    Execution <-->|API / WS| Binance[⛓️ 币安交易所]
+```
+
+## 🚀 快速部署与启动
+
+### 环境依赖
+- **Python 3.11+**
+- **Node.js 18+** (推荐使用 v20 LTS)
+- **Git**
+
+### 1. 克隆代码与配置环境变量
+
+```bash
+git clone https://github.com/wdf4/Yui.git
+cd Yui
+
+# 从模板创建全局环境变量文件
+cp .env.example .env
+```
+🚨 **请使用文本编辑器打开 `.env` 文件，仔细填入以下必填项：**
+- 你的 Binance 主网与测试网 API Keys (须开通合约交易权限)
+- 你偏好的 LLM 的 API Base URL 与密钥 (如 DeepSeek, OpenAI)
+
+### 2. 启动核心后端引擎 (Backend)
+
+我们推荐使用 Python 虚拟环境来隔离项目依赖。
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate   # Windows
+
+# 激活虚拟环境 
+# Windows 操作:
+.venv\Scripts\activate
+# Mac / Linux 操作:
+# source .venv/bin/activate
+
+# 安装所有运行和开发依赖
 pip install -e ".[dev]"
+
+# 启动异步高并发服务器
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### 2. 配置环境变量
+### 3. 启动前台监控看板 (Frontend)
 
-复制 `.env.example` 为 `.env`，填入你的 API Keys：
-
-```bash
-cp .env.example .env
-```
-
-### 3. 启动后端
-
-```bash
-cd backend
-uvicorn app.main:app --reload
-```
-
-### 4. 启动前端
+开启一个新的终端窗口（保持后端一直在运行）。
 
 ```bash
 cd frontend
+
+# 安装 Node 依赖包
 npm install
+
+# 启动 Next.js 前台服务器
 npm run dev
 ```
 
-## 📁 项目结构
+启动成功后，浏览器打开 [http://localhost:3000](http://localhost:3000) 即可进入 Yui Terminal 监控控制台。
 
-```
+---
+
+## �️ 项目文件结构
+
+```text
 Yui/
-├── backend/          # Python 后端
-│   └── app/
-│       ├── agent/    # AI Agent 核心
-│       ├── market/   # 市场数据
-│       ├── strategy/ # LLM 决策
-│       ├── risk/     # 风控管理
-│       ├── execution/# 订单执行
-│       └── api/      # REST API
-├── frontend/         # Next.js 看板
-├── configs/          # 配置文件
-└── data/             # 本地数据
+├── backend/                  # Python 后端引擎
+│   ├── app/
+│   │   ├── agent/            # 🤖 Coordinator 核心调度与热切控制器
+│   │   ├── market/           # 📊 WS 流与技术指标计算中心
+│   │   ├── strategy/         # 🧠 组装行情与对接大模型的 Prompt 引擎
+│   │   ├── risk/             # 🛡️ 软硬仓位与定额风控管理
+│   │   ├── execution/        # ⚡ 订单创建及与 Binance 通信模块
+│   │   ├── models/           # 📦 Pydantic 数据规范与响应模型
+│   │   └── api/              # 🔌 端点路由定义群
+│   └── database.py           # 🗄️ SQLite 数据持久层连接
+│
+├── frontend/                 # Next.js 交互终端
+│   ├── src/app/
+│   │   ├── page.tsx          # 仪表总览入口
+│   │   ├── globals.css       # 全局科技风 Tailwind 主题与指令设定
+│   │   └── dashboard.css     # CSS 独立微件配置
+│   └── src/lib/api.ts        # 钩子及封装的统一接口通信层
+│
+├── configs/                  # 高级 YAML 规则 (如杠杆率、滑点设定等)
+└── data/                     # 存放 SQLite 数据库文件 (由系统自动建立)
 ```
 
-## ⚠️ 免责声明
+---
 
-本项目仅供个人学习和研究使用。加密货币交易具有高风险，请谨慎使用。
+## 🤝 贡献指南
+
+欢迎提出 Issues 和拉取 PR！我们非常欢迎任何关于新策略引擎、更多技术指标算法以及 UI 优化的支持。
+
+1. Fork 本项目
+2. 创建您的特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交您的修改 (`git commit -m 'feat: Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启一个 Pull Request
+
+---
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 协议开源。
+
+## ⚠️ 严正声明 (Disclaimer)
+
+本项目及一切配套代码仅限用于**量化技术交流、LLM 智能体探索验证以及个人学习测试**。
+
+加密货币及相关衍生品（尤其是永续合约）交易具备**极其高昂的本金亏损风险**。虚拟市场变幻莫测，任何 LLM 的预测均有产生幻觉致使误操作的可能。
+**作者绝不对任何直接或间接使用本系统造成的一切经济损失或法律追责承担任何明示或暗示的责任**。请在投入真实资金前，务必在 Testnet 中进行详尽彻底的稳定测试！
