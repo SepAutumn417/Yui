@@ -27,6 +27,15 @@ export const agentAPI = {
     executeOnce: () => fetchAPI('/api/agent/execute-once', { method: 'POST' }),
 };
 
+// 网络环境
+export const networkAPI = {
+    get: () => fetchAPI('/api/network'),
+    switch: (testnet: boolean) => fetchAPI('/api/network', {
+        method: 'PUT',
+        body: JSON.stringify({ testnet }),
+    }),
+};
+
 // 账户
 export const accountAPI = {
     balance: () => fetchAPI('/api/account/balance'),

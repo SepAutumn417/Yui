@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Shield, Play, Square, Settings, TrendingUp, TrendingDown, Clock, Wallet, BarChart3, Database } from 'lucide-react';
-import { agentAPI, accountAPI, riskAPI, tradeAPI, createMarketWS } from '@/lib/api';
+import { agentAPI, accountAPI, riskAPI, tradeAPI, networkAPI, createMarketWS } from '@/lib/api';
 
 // --- Types ---
 interface AgentStatus {
@@ -114,18 +114,21 @@ export default function Dashboard() {
   const [showRiskModal, setShowRiskModal] = useState(false);
   const [ticker, setTicker] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isTestnet, setIsTestnet] = useState<boolean>(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
-      const [statusRes, balRes, posRes] = await Promise.allSettled([
+      const [statusRes, balRes, posRes, netRes] = await Promise.allSettled([
         agentAPI.status(),
         accountAPI.balance(),
-        accountAPI.positions()
+        accountAPI.positions(),
+        import('@/lib/api').then(m => m.networkAPI.get())
       ]);
       if (statusRes.status === 'fulfilled') setStatus(statusRes.value);
       if (balRes.status === 'fulfilled') setBalance(balRes.value);
       if (posRes.status === 'fulfilled') setPositions(posRes.value);
+      if (netRes.status === 'fulfilled') setIsTestnet(netRes.value.testnet);
       setError(null);
     } catch {
       setError('无法连接核心服务节点');
@@ -189,6 +192,27 @@ export default function Dashboard() {
               </span>
             )}
 
+            {/* Network Toggle Button */}
+            <button
+              onClick={() => {
+                const targetTestnet = !isTestnet;
+                networkAPI.switch(targetTestnet)
+                  .then(() => {
+                    setIsTestnet(targetTestnet);
+                    fetchData();
+                  })
+                  .catch((err: any) => setError('网络切换失败: ' + err.message));
+              }}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold tracking-wider uppercase flex items-center gap-2 transition-all ${isTestnet
+                ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30 hover:bg-yellow-500/20'
+                : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/20'
+                }`}
+              title="点击切换主网/测试网"
+            >
+              <Database size={14} />
+              {isTestnet ? 'Testnet' : 'Mainnet'}
+            </button>
+
             <button
               onClick={async () => {
                 const cfg = await riskAPI.getConfig();
@@ -201,7 +225,7 @@ export default function Dashboard() {
               <Shield size={20} />
             </button>
             <button
-              onClick={() => agentAPI.executeOnce().then(fetchData).catch(err => setError('手动执行失败: ' + err.message))}
+              onClick={() => agentAPI.executeOnce().then(fetchData).catch((err: any) => setError('手动执行失败: ' + err.message))}
               className="px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10 transition-all font-medium flex items-center gap-2"
             >
               <Settings size={18} />
@@ -209,8 +233,8 @@ export default function Dashboard() {
             </button>
             <button
               onClick={() => isRunning
-                ? agentAPI.stop().then(fetchData).catch(err => setError('停机失败: ' + err.message))
-                : agentAPI.start().then(fetchData).catch(err => setError('启动失败: ' + err.message))}
+                ? agentAPI.stop().then(fetchData).catch((err: any) => setError('停机失败: ' + err.message))
+                : agentAPI.start().then(fetchData).catch((err: any) => setError('启动失败: ' + err.message))}
               className={`px-6 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg ${isRunning
                 ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20 shadow-red-500/10'
                 : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20 shadow-emerald-500/10'

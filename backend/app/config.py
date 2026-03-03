@@ -26,9 +26,21 @@ class BinanceConfig(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="BINANCE_")
 
+    testnet: bool = False
+
+    # 主网密钥
     api_key: str = ""
     api_secret: str = ""
-    testnet: bool = True
+
+    # 测试网密钥
+    testnet_api_key: str = ""
+    testnet_api_secret: str = ""
+
+    def get_active_credentials(self) -> tuple[str, str, bool]:
+        """获取当前网络环境的 (API_KEY, API_SECRET, IS_TESTNET)"""
+        if self.testnet:
+            return self.testnet_api_key, self.testnet_api_secret, True
+        return self.api_key, self.api_secret, False
 
 
 class LLMConfig(BaseSettings):

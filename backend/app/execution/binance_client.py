@@ -52,12 +52,15 @@ class BinanceClient:
                 pass
             
         settings = get_settings()
+        api_key, api_secret, is_testnet = settings.binance.get_active_credentials()
         self._client = await AsyncClient.create(
-            api_key=settings.binance.api_key,
-            api_secret=settings.binance.api_secret,
-            testnet=settings.binance.testnet,
+            api_key=api_key,
+            api_secret=api_secret,
+            testnet=is_testnet,
         )
         self._socket_manager = BinanceSocketManager(self._client)
+        net = "测试网" if is_testnet else "主网"
+        logger.info(f"币安客户端已连接 ({net})")
         net = "测试网" if settings.binance.testnet else "主网"
         logger.info(f"币安客户端已连接 ({net})")
 

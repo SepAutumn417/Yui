@@ -109,6 +109,38 @@ class AgentCoordinator:
         await self._binance.disconnect()
         logger.info("⏹️ Agent 已停止")
 
+    async def switch_network(self, testnet: bool) -> None:
+        """运行中切换交易网络 (主网/测试网)"""
+        settings = get_settings()
+        if settings.binance.testnet == testnet:
+            return
+
+        logger.info(f"🔄 正在切换币安网络至: {'测试网' if testnet else '主网'}")
+        
+        # 1. 保存到配置
+        settings.binance.testnet = testnet
+        try:
+            from dotenv import set_key
+            from app.config import ROOT_DIR
+            set_key(str(ROOT_DIR / ".env"), "BINANCE_TESTNET", str(testnet).lower())
+        except Exception as e:
+            logger.error(f"无法保存网络配置到 .env: {e}")
+
+        # 2. 清理现有连接
+        was_running = self.state.is_running
+        if was_running:
+            await self.stop()
+        else:
+            await self._data_feed.stop()
+            await self._binance.disconnect()
+
+        # 3. 重新建立基础连接
+        await self._binance.connect()
+
+        # 4. 如果之前在运行，则恢复运行
+        if was_running:
+            await self.start()
+
     # ─────────────────── WS 订阅管理 ───────────────────
 
     def add_ws_subscriber(self, ws) -> None:

@@ -163,6 +163,30 @@ async def update_risk_config(config: dict):
     return {"status": "updated", "config": config}
 
 
+# ─────────────────── 网络环境切换 ───────────────────
+
+@router.get("/network")
+async def get_network():
+    """获取当前网络配置"""
+    settings = get_settings()
+    return {
+        "testnet": settings.binance.testnet,
+        "label": "测试网" if settings.binance.testnet else "主网"
+    }
+
+@router.put("/network")
+async def switch_network(payload: dict):
+    """切换主网/测试网"""
+    testnet = payload.get("testnet", False)
+    agent = get_agent()
+    try:
+        await agent.switch_network(testnet)
+        return {"status": "success", "testnet": testnet}
+    except Exception as e:
+        logger.error(f"网络切换失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ─────────────────── LLM 提供商 ───────────────────
 
 @router.get("/llm/provider")
