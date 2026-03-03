@@ -44,20 +44,44 @@ class DecisionLog:
 
 
 class LLMEngine:
-    """LLM 交易决策引擎"""
+    """LLM 交易决策引擎 — 支持 OpenAI / DeepSeek / MiniMax"""
 
     def __init__(self) -> None:
-        settings = get_settings()
-        self._client = AsyncOpenAI(api_key=settings.llm.api_key)
-        self._model = settings.llm.model
-        self._temperature = settings.llm.temperature
-        self._max_tokens = settings.llm.max_tokens
+        self._settings = get_settings()
         self._binance = get_binance_client()
         self._decision_logs: list[DecisionLog] = []
+        self._init_client()
 
-    @property
-    def decision_logs(self) -> list[DecisionLog]:
-        return self._decision_logs
+    def _init_client(self) -> None:
+        """根据当前配置初始化 LLM 客户端"""
+        llm_cfg = self._settings.llm
+        active = llm_cfg.get_active_config()
+
+        self._provider = llm_cfg.provider
+        self._model = active["model"]
+        self._temperature = llm_cfg.temperature
+        self._max_tokens = llm_cfg.max_tokens
+        self._client = AsyncOpenAI(
+            api_key=active["api_key"],
+            base_url=active["base_url"],
+        )
+        logger.info(f"LLM 引擎已初始化: {self._provider} / {self._model}")
+
+    def switch_provider(self, provider: str) -> dict:
+        """运行时切换 LLM 提供商"""
+        if provider not in ("openai", "deepseek", "minimax"):
+            raise ValueError(f"不支持的提供商: {provider}")
+        self._settings.llm.provider = provider
+        self._init_client()
+        return self.get_provider_info()
+
+    def get_provider_info(self) -> dict:
+        """获取当前提供商信息"""
+        return {
+            "provider": self._provider,
+            "model": self._model,
+            "available_providers": ["openai", "deepseek", "minimax"],
+        }
 
     async def make_decision(
         self,

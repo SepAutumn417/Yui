@@ -32,14 +32,50 @@ class BinanceConfig(BaseSettings):
 
 
 class LLMConfig(BaseSettings):
-    """LLM API 配置"""
+    """LLM API 配置 — 支持 OpenAI / DeepSeek / MiniMax"""
 
-    model_config = SettingsConfigDict(env_prefix="OPENAI_")
+    model_config = SettingsConfigDict(env_prefix="LLM_")
 
-    api_key: str = ""
-    model: str = "gpt-4o"
+    # 当前使用的提供商
+    provider: Literal["openai", "deepseek", "minimax"] = "deepseek"
     temperature: float = 0.3
     max_tokens: int = 4096
+
+    # OpenAI
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4o"
+    openai_base_url: str = "https://api.openai.com/v1"
+
+    # DeepSeek
+    deepseek_api_key: str = ""
+    deepseek_model: str = "deepseek-chat"
+    deepseek_base_url: str = "https://api.deepseek.com"
+
+    # MiniMax
+    minimax_api_key: str = ""
+    minimax_model: str = "MiniMax-Text-01"
+    minimax_base_url: str = "https://api.minimax.chat/v1"
+
+    def get_active_config(self) -> dict:
+        """获取当前提供商的 API 配置"""
+        providers = {
+            "openai": {
+                "api_key": self.openai_api_key,
+                "model": self.openai_model,
+                "base_url": self.openai_base_url,
+            },
+            "deepseek": {
+                "api_key": self.deepseek_api_key,
+                "model": self.deepseek_model,
+                "base_url": self.deepseek_base_url,
+            },
+            "minimax": {
+                "api_key": self.minimax_api_key,
+                "model": self.minimax_model,
+                "base_url": self.minimax_base_url,
+            },
+        }
+        return providers[self.provider]
 
 
 class AppConfig(BaseSettings):

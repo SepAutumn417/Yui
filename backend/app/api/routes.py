@@ -145,6 +145,26 @@ async def update_risk_config(config: dict):
     return {"status": "updated", "config": config}
 
 
+# ─────────────────── LLM 提供商 ───────────────────
+
+@router.get("/llm/provider")
+async def get_llm_provider():
+    """获取当前 LLM 提供商信息"""
+    agent = get_agent()
+    return agent._llm.get_provider_info()
+
+
+@router.put("/llm/provider/{provider}")
+async def switch_llm_provider(provider: str):
+    """切换 LLM 提供商 (openai / deepseek / minimax)"""
+    agent = get_agent()
+    try:
+        result = agent._llm.switch_provider(provider)
+        return {"status": "switched", **result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 # ─────────────────── 交易历史 ───────────────────
 
 @router.get("/trades/history")
