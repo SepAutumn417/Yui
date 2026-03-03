@@ -201,17 +201,19 @@ export default function Dashboard() {
               <Shield size={20} />
             </button>
             <button
-              onClick={() => agentAPI.executeOnce().then(fetchData)}
+              onClick={() => agentAPI.executeOnce().then(fetchData).catch(err => setError('手动执行失败: ' + err.message))}
               className="px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10 transition-all font-medium flex items-center gap-2"
             >
               <Settings size={18} />
               手动执行
             </button>
             <button
-              onClick={() => isRunning ? agentAPI.stop().then(fetchData) : agentAPI.start().then(fetchData)}
+              onClick={() => isRunning
+                ? agentAPI.stop().then(fetchData).catch(err => setError('停机失败: ' + err.message))
+                : agentAPI.start().then(fetchData).catch(err => setError('启动失败: ' + err.message))}
               className={`px-6 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg ${isRunning
-                  ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20 shadow-red-500/10'
-                  : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20 shadow-emerald-500/10'
+                ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20 shadow-red-500/10'
+                : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20 shadow-emerald-500/10'
                 }`}
             >
               {isRunning ? <><Square size={16} fill="currentColor" /> 紧急停机</> : <><Play size={16} fill="currentColor" /> 启动引擎</>}
@@ -278,8 +280,8 @@ export default function Dashboard() {
                       initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       className={`inline-block px-10 py-4 rounded-2xl border ${decision.action === 'BUY' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
-                          decision.action === 'SELL' ? 'bg-red-500/10 border-red-500/30 text-red-400' :
-                            'bg-zinc-800/50 border-white/10 text-zinc-300'
+                        decision.action === 'SELL' ? 'bg-red-500/10 border-red-500/30 text-red-400' :
+                          'bg-zinc-800/50 border-white/10 text-zinc-300'
                         }`}
                     >
                       <span className="text-5xl font-black tracking-widest font-mono shadow-sm">
@@ -374,8 +376,8 @@ export default function Dashboard() {
                 {status?.recent_trades && status.recent_trades.length > 0 ? (
                   [...status.recent_trades].reverse().map((t, i) => (
                     <div key={i} className={`p-4 rounded-xl border flex items-start gap-4 transition-all hover:bg-white/[0.02] ${t.signal?.action === 'BUY' ? 'border-emerald-500/10 bg-emerald-500/5' :
-                        t.signal?.action === 'SELL' ? 'border-red-500/10 bg-red-500/5' :
-                          'border-white/5 bg-zinc-900/50'
+                      t.signal?.action === 'SELL' ? 'border-red-500/10 bg-red-500/5' :
+                        'border-white/5 bg-zinc-900/50'
                       }`}>
                       <div className="mt-0.5 text-xs font-mono text-zinc-500 whitespace-nowrap">
                         {t.created_at ? new Date(t.created_at).toLocaleTimeString() : '--:--'}

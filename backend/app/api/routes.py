@@ -45,9 +45,13 @@ async def get_agent_status():
 @router.post("/agent/execute-once")
 async def execute_once():
     """手动执行一次交易决策"""
-    agent = get_agent()
-    result = await agent.execute_once()
-    return result
+    try:
+        agent = get_agent()
+        result = await agent.execute_once()
+        return result
+    except Exception as e:
+        logger.error(f"执行决策失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ─────────────────── 账户信息 ───────────────────

@@ -44,7 +44,7 @@ class PositionInfo(BaseModel):
 
 class AccountSnapshot(BaseModel):
     """账户状态快照 — 提供给 AI Agent 的完整状态"""
-    balance: BalanceInfo
+    balance: BalanceInfo = Field(default_factory=BalanceInfo)
     positions: list[PositionInfo] = Field(default_factory=list)
     total_equity: float = 0.0
     daily_pnl: float = 0.0
