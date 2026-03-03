@@ -215,7 +215,7 @@ class MarketDataFeed:
 
         while self._running:
             try:
-                async with self._socket_manager.futures_kline_socket(
+                async with self._socket_manager.kline_futures_socket(
                     symbol=symbol, interval=interval
                 ) as stream:
                     logger.info(f"K线流已连接: {symbol_upper} {interval}")
@@ -253,7 +253,7 @@ class MarketDataFeed:
 
         while self._running:
             try:
-                async with self._socket_manager.futures_symbol_ticker_socket(
+                async with self._socket_manager.symbol_ticker_futures_socket(
                     symbol=symbol
                 ) as stream:
                     logger.info(f"Ticker流已连接: {symbol_upper}")
