@@ -2,9 +2,9 @@
 
 # 🤖 Yui Terminal <br> AI-Powered Perpetual Futures Trading System
 
-[![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green)](https://fastapi.tiangolo.com/)
+[![Python Version](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-green)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 *A personal, highly-customizable autonomous trading agent driven by Large Language Models.*
@@ -19,50 +19,82 @@
 
 **Yui** 是一个专注于加密货币永续合约（Perpetual Futures）的个人专属 AI 交易终端。不同于传统的依靠写死规则或网格策略的交易机器人，Yui 将市场的判断权交给了**大语言模型 (LLM)**。
 
-系统通过实时高频并发接收 Binance WebSockets 的行情数据（K线、Ticker、深度），在本地计算均线、RSI、MACD、布林带等数十种技术指标，最后结合用户预设的资金风控阈值，作为上下文（Context）输入给 DeepSeek、OpenAI 等大模型。由 AI 智能体跨时间框架（如 1m, 5m, 1h, 1d）执行缜密的市场趋势推演，并自主产生买卖 (LONG/SHORT/HOLD) 的实盘操作。
+系统通过实时高频并发接收 Binance WebSockets 的行情数据（K线、Ticker、深度），在本地计算均线、RSI、MACD、布林带等数十种技术指标，同时从全球 9 大权威信源爬取实时新闻并交由**二级 LLM 情报智能体**生成结构化情报。最后将技术面与基本面数据一并输入主 LLM 决策引擎，由 AI 智能体跨时间框架（1H/4H/1D）执行缜密的市场趋势推演，并自主产生买卖 (LONG/SHORT/HOLD) 的实盘操作。
 
 ## ✨ 核心特性
 
-- **🧠 纯 LLM 智能内核**：内置高度定制的 Prompt 引擎，支持对接所有主流的大语言模型，依托海量实时技术指标进行深度的多维度交易决策分析。
-- **📰 全域新闻情报智能体**：自建 RSS 聚合引擎，并发抓取美联储、CNBC、CoinDesk 等 9 大权威信源的实时资讯，交由**二级 LLM 情报智能体**执行新闻降噪、情绪评分 (-1.0~+1.0)、关键事件提取与宏观研判摘要，结果自动注入主交易模型的决策上下文。
-- **🌐 零感网络热切换**：支持跨 Binance 主网 (Mainnet) 与测试网 (Testnet) 的无缝热切换，独立隔离两套 API 密钥，保障资金安全的同时兼顾策略低成本试错。
-- **⚡ 超低延迟行情处理**：构建于强类型的异步 WebSocket 之上，并发拉取多个标的行情（不再受限且容易超出配额的轮询 API），确保决策依据永远是秒级最新的。
-- **🛡️ 多维风控与不可变账本**：具备严谨的持仓检测与止损限制；基于本地 SQLite 构建高并发安全账本，落盘所有交易流水、收益异动与长文本 AI 决策日记。
-- **🖥️ 赛博朋克极客看板**：基于 Next.js 与 Tailwind CSS v4 打造响应式暗黑科技风 Dashboard。一屏即可掌控总体资产、个币浮盈缩影、技术面解读、全球市场情报以及 AI 代理的心跳状态。
+| 特性 | 说明 |
+|------|------|
+| 🧠 **纯 LLM 智能内核** | 内置高度定制的 Prompt 引擎，支持 **DeepSeek / OpenAI / MiniMax** 三大模型热切换。多时间框架 (1H + 4H + 1D) 技术指标综合研判 |
+| 📰 **全域新闻情报智能体** | 自建 RSS 聚合引擎并发抓取美联储、CNBC、CoinDesk 等 **9 大信源**实时资讯，交由二级 LLM 执行新闻降噪、情绪评分 (-1.0 ~ +1.0)、关键事件提取与宏观研判摘要，结果自动注入主交易模型上下文 |
+| 🌐 **零感网络热切换** | 一键跨越 Binance 主网 (Mainnet) 与测试网 (Testnet)，双密钥完全隔离，资金安全与低成本策略试错兼顾 |
+| ⚡ **超低延迟行情** | 建立在强类型异步 WebSocket 之上，并发拉取多标的 K线/Ticker/深度数据，确保决策依据永远是秒级最新的 |
+| 🛡️ **多维风控引擎** | 仓位比例 / 单笔亏损 / 日亏损 / 止损止盈 / 冷却机制五重保护，参数可通过 Web 界面实时调整并自动持久化到 YAML |
+| 🗄️ **不可变账本** | 基于 SQLite + SQLAlchemy 异步写入所有交易流水、资金异动与 AI 决策日志全文，可审计可溯源 |
+| 🖥️ **赛博朋克看板** | Next.js 16 + Tailwind CSS v4 + Framer Motion 打造响应式暗黑科技风 Dashboard，一屏掌控资产、持仓、情报与 AI 心跳 |
 
 ---
 
 ## 🏗️ 系统架构图
 
-Yui 采用现代化、异步驱动的前后端分离架构设计。
-
 ```mermaid
 graph TD
-    UI["🖥️ Next.js Web 看板"] <-->|REST API| API("⚡ FastAPI 网关")
+    UI["🖥️ Next.js Web 看板"] <-->|REST + WebSocket| API("⚡ FastAPI 网关")
     
     subgraph News_Intel ["📰 全域新闻情报层"]
-        RSS["🗞️ RSS 聚合引擎"] -->|9大信源并发| Intelligence["🤖 情报智能体 LLM"]
+        RSS["🗞️ RSS 聚合引擎<br/>(9大信源并发)"] --> Intelligence["🤖 情报智能体<br/>(二级 LLM 降噪评分)"]
     end
 
     subgraph AI_Core ["🧠 AI 智能体核心层"]
         API --> Coordinator["🧠 协调器 Coordinator"]
-        Coordinator --> Market["📈 市场数据流 / WebSockets"]
-        Coordinator --> Indicators["📐 技术指标计算引擎"]
-        Intelligence -->|情报摘要注入| LLM["💬 主决策模型 DeepSeek/OpenAI"]
+        Coordinator --> Market["📈 市场数据流<br/>WebSocket K线/Ticker"]
+        Coordinator --> Indicators["📐 技术指标引擎<br/>MA RSI MACD BB ATR"]
+        Intelligence -->|情报摘要注入| LLM["💬 主决策模型<br/>DeepSeek/OpenAI/MiniMax"]
         Coordinator --> LLM
-        Coordinator --> Risk["🛡️ 风控与资金管理"]
-        Coordinator --> Execution["💸 执行引擎 / Binance Client"]
+        Coordinator --> Risk["🛡️ 风控管理器<br/>(五重保护)"]
+        Coordinator --> Execution["💸 执行引擎<br/>Binance Client"]
     end
     
-    Coordinator -->|异步写入| DB[("🗄️ SQLite 账本")]
+    Coordinator -->|异步写入| DB[("🗄️ SQLite 账本<br/>(交易+决策日志)")]
     Execution <-->|API / WS| Binance["⛓️ 币安交易所"]
     Intelligence --> API
 ```
 
+---
+
+## 🔧 技术栈
+
+### 后端 (Backend)
+
+| 分类 | 技术 | 版本 |
+|------|------|------|
+| Web 框架 | FastAPI + Uvicorn | ≥ 0.115 |
+| 行情接入 | python-binance (REST + WebSocket) | ≥ 1.0.20 |
+| 技术指标 | pandas + pandas-ta | ≥ 2.2 |
+| AI 推理 | OpenAI SDK (兼容 DeepSeek/MiniMax) | ≥ 1.50 |
+| 数据验证 | Pydantic + pydantic-settings | ≥ 2.9 |
+| 网络请求 | httpx (异步 RSS 抓取) + aiohttp | ≥ 0.27 |
+| 数据持久化 | SQLAlchemy (async) + aiosqlite | ≥ 2.0 |
+| 配置管理 | python-dotenv + PyYAML | — |
+| 日志系统 | loguru | ≥ 0.7 |
+
+### 前端 (Frontend)
+
+| 分类 | 技术 | 版本 |
+|------|------|------|
+| 框架 | Next.js (Turbopack) | 16.1 |
+| UI 库 | React | 19.2 |
+| 样式 | Tailwind CSS v4 | ≥ 4.2 |
+| 动效 | Framer Motion | ≥ 12.34 |
+| 图标 | Lucide React | ≥ 0.576 |
+| 语言 | TypeScript | 5.x |
+
+---
+
 ## 🚀 快速部署与启动
 
 ### 环境依赖
-- **Python 3.11+**
+- **Python 3.12+**
 - **Node.js 18+** (推荐使用 v20 LTS)
 - **Git**
 
@@ -71,26 +103,61 @@ graph TD
 ```bash
 git clone https://github.com/wdf4/Yui.git
 cd Yui
-
-# 从模板创建全局环境变量文件
-cp .env.example .env
 ```
-🚨 **请使用文本编辑器打开 `.env` 文件，仔细填入以下必填项：**
-- 你的 Binance 主网与测试网 API Keys (须开通合约交易权限)
-- 你偏好的 LLM 的 API Base URL 与密钥 (如 DeepSeek, OpenAI)
+
+在项目根目录创建 `.env` 文件，内容参考：
+
+```ini
+# ─── Binance 主网 ───
+BINANCE_API_KEY=你的主网API_KEY
+BINANCE_API_SECRET=你的主网API_SECRET
+
+# ─── Binance 测试网 ───
+BINANCE_TESTNET_API_KEY=你的测试网API_KEY
+BINANCE_TESTNET_API_SECRET=你的测试网API_SECRET
+BINANCE_TESTNET=true         # true=使用测试网启动, false=主网
+
+# ─── LLM 配置 ───
+LLM_PROVIDER=deepseek         # 可选: deepseek / openai / minimax
+
+# DeepSeek (默认)
+LLM_DEEPSEEK_API_KEY=你的DeepSeek密钥
+LLM_DEEPSEEK_MODEL=deepseek-chat
+LLM_DEEPSEEK_BASE_URL=https://api.deepseek.com
+
+# OpenAI (可选)
+LLM_OPENAI_API_KEY=你的OpenAI密钥
+LLM_OPENAI_MODEL=gpt-4o
+LLM_OPENAI_BASE_URL=https://api.openai.com/v1
+
+# MiniMax (可选)
+LLM_MINIMAX_API_KEY=你的MiniMax密钥
+LLM_MINIMAX_MODEL=MiniMax-Text-01
+LLM_MINIMAX_BASE_URL=https://api.minimax.chat/v1
+
+# ─── LLM 参数 ───
+LLM_TEMPERATURE=0.3
+LLM_MAX_TOKENS=4096
+
+# ─── 新闻情报系统 ───
+NEWS_ENABLE_NEWS_ANALYSIS=true
+NEWS_RSS_FETCH_INTERVAL_SECONDS=300
+NEWS_INTELLIGENCE_ENABLED=true
+NEWS_INTELLIGENCE_INTERVAL_SECONDS=600
+```
+
+> 🚨 **至少需填入 Binance 和一个 LLM 提供商的密钥才能正常运行。**
 
 ### 2. 启动核心后端引擎 (Backend)
-
-我们推荐使用 Python 虚拟环境来隔离项目依赖。
 
 ```bash
 cd backend
 python -m venv .venv
 
 # 激活虚拟环境 
-# Windows 操作:
+# Windows:
 .venv\Scripts\activate
-# Mac / Linux 操作:
+# Mac / Linux:
 # source .venv/bin/activate
 
 # 安装所有运行和开发依赖
@@ -118,36 +185,182 @@ npm run dev
 
 ---
 
+## 🔌 API 端点一览
+
+后端提供 **20+ 个 RESTful API** 和 **1 个 WebSocket** 实时通道，全部挂载在 `/api/` 前缀下。
+
+### Agent 控制
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `POST` | `/api/agent/start` | 启动 AI 交易智能体 |
+| `POST` | `/api/agent/stop` | 停止 AI 智能体 |
+| `GET` | `/api/agent/status` | 获取 Agent 运行状态 / 最近决策 |
+| `POST` | `/api/agent/execute-once` | 手动执行一次交易决策 |
+
+### 账户信息
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/account/balance` | 获取账户余额 |
+| `GET` | `/api/account/positions` | 获取当前持仓列表 |
+| `GET` | `/api/account/snapshot` | 获取完整账户快照 |
+
+### 市场数据
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/market/price/{symbol}` | 获取指定标的当前价格 |
+| `GET` | `/api/market/snapshot/{symbol}` | 获取市场状态快照 (含技术指标) |
+| `GET` | `/api/market/realtime/{symbol}` | 获取 DataFeed 实时缓存 |
+
+### 风控配置
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/risk/config` | 获取当前风控参数 |
+| `PUT` | `/api/risk/config` | 热更新风控参数 (自动持久化) |
+
+### 网络环境
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/network` | 获取当前网络配置 (主网/测试网) |
+| `PUT` | `/api/network` | 一键切换网络环境 |
+
+### LLM 提供商
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/llm/provider` | 获取当前使用的 LLM 提供商信息 |
+| `POST` | `/api/llm/provider/{provider}` | 热切换 LLM (openai/deepseek/minimax) |
+
+### 新闻情报
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/news?symbol=BTCUSDT` | 获取关键词过滤后的新闻列表 |
+| `GET` | `/api/news/digest?symbol=BTCUSDT` | 获取 AI 情报智能体分析摘要 |
+| `GET` | `/api/news/all` | 获取全部原始新闻 (不过滤) |
+
+### 交易历史 & 日志
+
+| 方法 | 端点 | 说明 |
+|------|------|------|
+| `GET` | `/api/trades/history?limit=50` | 获取交易历史 |
+| `GET` | `/api/decisions/logs?limit=50` | 获取 AI 决策日志全文 |
+
+### WebSocket 实时通道
+
+| 端点 | 说明 |
+|------|------|
+| `WS /ws/market` | 实时推送 Ticker 行情、AI 决策事件 |
+
+---
+
+## ⚙️ 配置文件说明
+
+Yui 采用 `.env` (敏感密钥) + `YAML` (策略参数) 分层配置方案。
+
+### `configs/trading.yaml` — 交易参数
+
+```yaml
+symbol: BTCUSDT                  # 交易标的
+leverage: 10                     # 杠杆倍数
+margin_type: CROSSED             # 保证金模式 (CROSSED/ISOLATED)
+trade_interval_seconds: 60       # AI 决策间隔 (秒)
+max_open_positions: 3            # 最大同时开仓数量
+```
+
+### `configs/risk.yaml` — 风控参数
+
+```yaml
+max_position_size_pct: 10.0      # 单笔最大仓位占比 (%)
+max_daily_loss_pct: 5.0          # 日最大亏损占比 (%)
+max_single_loss_pct: 2.0         # 单笔最大亏损占比 (%)
+stop_loss_pct: 1.5               # 默认止损比例 (%)
+take_profit_pct: 3.0             # 默认止盈比例 (%)
+max_leverage: 20                 # 最大杠杆倍数
+cooldown_after_consecutive_losses: 3  # 连续亏损 N 次后冷却
+cooldown_minutes: 30             # 冷却时长 (分钟)
+```
+
+> 💡 风控参数也可以通过 Web 看板的齿轮图标在线调整，修改后自动保存到此文件。
+
+### `configs/news.yaml` — 情报信源
+
+定义 RSS 源列表与标的关键词映射，支持四大维度分类：
+
+| 分类 | 信源 |
+|------|------|
+| `crypto` | CoinDesk, CoinTelegraph, Decrypt, Bitcoin Magazine |
+| `macro` | CNBC Economy, Yahoo Finance, BBC Business |
+| `regulation` | Federal Reserve (美联储) |
+| `geopolitics` | BBC World |
+
+关键词映射示例：
+```yaml
+symbol_keywords:
+  BTC: [bitcoin, btc, 比特币, satoshi]
+  ETH: [ethereum, eth, vitalik, 以太坊]
+  _global: [federal reserve, interest rate, inflation, SEC, etf, ...]
+```
+
+> `_global` 中的关键词对所有交易标的生效，用于捕捉影响整个市场的宏观事件。
+
+---
+
 ## 🛠️ 项目文件结构
 
 ```text
 Yui/
-├── backend/                  # Python 后端引擎
+├── .env                          # 🔒 环境变量 (API 密钥，不入 Git)
+├── backend/                      # Python 后端引擎
+│   ├── pyproject.toml            # 项目元数据与依赖管理
 │   ├── app/
-│   │   ├── agent/            # 🤖 Coordinator 核心调度与热切控制器
-│   │   ├── market/           # 📊 WS 流与技术指标计算中心
-│   │   │   ├── data_feed.py  #     WebSocket K线 / Ticker 实时流
-│   │   │   ├── indicators.py #     MA / RSI / MACD / BB / ATR 指标库
-│   │   │   └── news_api.py   #     📰 RSS 聚合 + LLM 情报智能体
-│   │   ├── strategy/         # 🧠 组装行情与对接大模型的 Prompt 引擎
-│   │   ├── risk/             # 🛡️ 软硬仓位与定额风控管理
-│   │   ├── execution/        # ⚡ 订单创建及与 Binance 通信模块
-│   │   ├── models/           # 📦 Pydantic 数据规范与响应模型
-│   │   └── api/              # 🔌 端点路由定义群
-│   └── database.py           # 🗄️ SQLite 数据持久层连接
+│   │   ├── main.py              # FastAPI 入口 + 生命周期
+│   │   ├── config.py            # 全局配置管理 (Pydantic Settings)
+│   │   ├── database.py          # 🗄️ SQLite 异步数据持久层
+│   │   ├── agent/               # 🤖 Coordinator 核心调度与热切控制
+│   │   │   └── coordinator.py   #     主循环及策略调度
+│   │   ├── market/              # 📊 市场数据与情报
+│   │   │   ├── data_feed.py     #     WebSocket K线 / Ticker 实时流
+│   │   │   ├── indicators.py    #     MA / RSI / MACD / BB / ATR 指标库
+│   │   │   ├── analyzer.py      #     MarketSnapshot 快照生成
+│   │   │   └── news_api.py      #     📰 RSSCollector + NewsIntelligenceAgent + NewsService
+│   │   ├── strategy/            # 🧠 AI 决策引擎
+│   │   │   ├── llm_engine.py    #     LLM 调用与多时间框架编排
+│   │   │   └── prompt_builder.py#     Prompt 上下文构建器
+│   │   ├── risk/                # 🛡️ 风控管理器
+│   │   │   └── manager.py       #     五重保护与冷却机制
+│   │   ├── execution/           # ⚡ 订单执行
+│   │   │   ├── binance_client.py#     Binance API 封装 (双网)
+│   │   │   └── engine.py        #     下单执行引擎
+│   │   ├── models/              # 📦 Pydantic 数据模型
+│   │   │   ├── account.py       #     账户与余额模型
+│   │   │   └── trade.py         #     交易信号与决策日志模型
+│   │   └── api/                 # 🔌 API 层
+│   │       ├── routes.py        #     20+ RESTful 端点
+│   │       └── websocket.py     #     WebSocket 实时推送
 │
-├── frontend/                 # Next.js 交互终端
+├── frontend/                     # Next.js 交互终端
+│   ├── package.json             # 依赖管理
 │   ├── src/app/
-│   │   ├── page.tsx          # 仪表总览入口 (含全球情报面板)
-│   │   ├── globals.css       # 全局科技风 Tailwind 主题与指令设定
-│   │   └── dashboard.css     # CSS 独立微件配置
-│   └── src/lib/api.ts        # 钩子及封装的统一接口通信层
+│   │   ├── layout.tsx           # 根布局
+│   │   ├── page.tsx             # 仪表总览 (含全球情报面板)
+│   │   ├── globals.css          # 全局科技风主题
+│   │   └── dashboard.css        # 看板微件样式
+│   └── src/lib/
+│       └── api.ts               # 统一接口通信层 (REST + WS)
 │
-├── configs/                  # 高级 YAML 配置
-│   ├── trading.yaml          #     交易标的、杠杆率、滑点等策略参数
-│   ├── risk.yaml             #     风控阈值与止损策略
-│   └── news.yaml             #     📰 RSS 信源列表与关键词映射
-└── data/                     # 存放 SQLite 数据库文件 (由系统自动建立)
+├── configs/                      # 高级 YAML 策略配置
+│   ├── trading.yaml             #     交易标的、杠杆、间隔
+│   ├── risk.yaml                #     风控阈值与止损策略
+│   └── news.yaml                #     📰 RSS 信源与关键词映射
+│
+└── data/                         # 运行时数据 (自动创建)
+    └── db/
+        └── yui.db               # SQLite 数据库 (交易记录+决策日志)
 ```
 
 ---
@@ -165,27 +378,32 @@ Yui/
 
 ### v0.6 — 全域新闻情报智能体 (最新)
 
-本版本是一次重大的架构升级，引入了**完全自托管**的全球新闻情报聚合与 AI 分析系统，替代了原本对第三方 API 的依赖。
+本版本引入了**完全自托管**的全球新闻情报聚合与 AI 分析系统，替代了对第三方付费 API 的依赖。
+
+<details>
+<summary>📦 点击展开 v0.6 详细变更</summary>
 
 #### 🆕 新增功能
-- **自建 RSS 聚合引擎 (`RSSCollector`)**：并发抓取 9 大权威信源（美联储、CNBC、CoinDesk、CoinTelegraph、Reuters、BBC World 等），覆盖加密货币、宏观经济、央行政策、地缘政治四大维度
-- **LLM 情报智能体 (`NewsIntelligenceAgent`)**：独立的二级 LLM 对原始新闻执行降噪过滤、情绪评分 (-1.0 ~ +1.0)、关键事件提取与结构化摘要生成
-- **交易决策融合**：情报摘要自动注入主决策模型的 Prompt 上下文，使 AI 在技术分析基础上同时感知宏观环境的利好/利空信号
-- **前端「📰 全球市场情报」面板**：实时展示情绪评分色条、关键事件标签、AI 情报摘要及分类新闻源列表
-- **新增 3 个 API 端点**：`GET /api/news`、`GET /api/news/digest`、`GET /api/news/all`
-- **可配置信源管理**：通过 `configs/news.yaml` 灵活增删 RSS 源与标的关键词映射
+- **自建 RSS 聚合引擎 (`RSSCollector`)**：并发抓取 9 大权威信源，覆盖加密货币、宏观经济、央行政策、地缘政治四大维度
+- **LLM 情报智能体 (`NewsIntelligenceAgent`)**：独立的二级 LLM 对原始新闻执行降噪过滤、情绪评分 (-1.0 ~ +1.0)、关键事件提取与结构化摘要
+- **交易决策融合**：情报摘要自动注入主决策模型的 Prompt 上下文
+- **前端「📰 全球市场情报」面板**：实时展示情绪评分色条、关键事件标签、情报摘要及分类新闻源
+- **新增 3 个 API 端点**：`/api/news`、`/api/news/digest`、`/api/news/all`
+- **可配置信源**：通过 `configs/news.yaml` 灵活增删 RSS 源与标的关键词
 
 #### 🔧 改动文件
-| 文件 | 变更类型 | 说明 |
-|------|----------|------|
+| 文件 | 类型 | 说明 |
+|------|------|------|
 | `configs/news.yaml` | 🆕 新增 | RSS 信源配置与关键词映射 |
 | `backend/app/market/news_api.py` | 重构 | 三层架构：RSSCollector + NewsIntelligenceAgent + NewsService |
 | `backend/app/config.py` | 修改 | 移除第三方 Key，新增 RSS 间隔与智能体开关参数 |
 | `backend/app/strategy/llm_engine.py` | 修改 | 对接 `news_service.get_intelligence_digest()` |
-| `backend/app/strategy/prompt_builder.py` | 修改 | 接收 `NewsDigest` 结构化摘要替代原始新闻列表 |
+| `backend/app/strategy/prompt_builder.py` | 修改 | 接收 `NewsDigest` 结构化摘要 |
 | `backend/app/api/routes.py` | 修改 | 新增 3 个新闻情报 API 路由 |
 | `frontend/src/lib/api.ts` | 修改 | 新增 `newsAPI` 调用方法 |
 | `frontend/src/app/page.tsx` | 修改 | 新增全球市场情报聚合展示面板 |
+
+</details>
 
 ---
 
