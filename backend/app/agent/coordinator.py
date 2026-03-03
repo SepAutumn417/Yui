@@ -249,7 +249,7 @@ class AgentCoordinator:
 
     async def execute_once(self) -> dict:
         """手动执行一次决策（API 调用）"""
-        if not self._binance._client:
+        if not self._binance.is_connected:
             await self._binance.connect()
         await self._execute_one_cycle()
         return self.state.to_dict()

@@ -33,8 +33,24 @@ class BinanceClient:
         self._client: Optional[AsyncClient] = None
         self._socket_manager: Optional[BinanceSocketManager] = None
 
+    @property
+    def is_connected(self) -> bool:
+        """判断客户端是否已连接且 Session 存活"""
+        if self._client is None:
+            return False
+        if hasattr(self._client, "session") and self._client.session:
+            return not self._client.session.closed
+        return True
+
     async def connect(self) -> None:
         """初始化连接"""
+        # 如果已经存在旧的且损坏的 client，先清理
+        if self._client and not self.is_connected:
+            try:
+                await self._client.close_connection()
+            except Exception:
+                pass
+            
         settings = get_settings()
         self._client = await AsyncClient.create(
             api_key=settings.binance.api_key,
@@ -49,13 +65,14 @@ class BinanceClient:
         """关闭连接"""
         if self._client:
             await self._client.close_connection()
+            self._client = None
             logger.info("币安客户端已断开")
 
     @property
     def client(self) -> AsyncClient:
-        if self._client is None:
-            raise RuntimeError("币安客户端未初始化，请先调用 connect()")
-        return self._client
+        if not self.is_connected:
+            raise RuntimeError("币安客户端未初始化或 Session 已关闭，请先调用 connect()")
+        return self._client  # type: ignore
 
     # ─────────────────── 账户信息 ───────────────────
 

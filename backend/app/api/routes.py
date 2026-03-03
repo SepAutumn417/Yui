@@ -61,7 +61,7 @@ async def get_balance():
     """获取账户余额"""
     try:
         client = get_binance_client()
-        if not client._client:
+        if not client.is_connected:
             await client.connect()
         balance = await client.get_account_balance()
         return balance.model_dump()
@@ -76,7 +76,7 @@ async def get_positions():
     """获取当前持仓"""
     try:
         client = get_binance_client()
-        if not client._client:
+        if not client.is_connected:
             await client.connect()
         positions = await client.get_positions()
         return [p.model_dump() for p in positions]
@@ -90,7 +90,7 @@ async def get_account_snapshot():
     """获取完整账户快照"""
     try:
         client = get_binance_client()
-        if not client._client:
+        if not client.is_connected:
             await client.connect()
         snapshot = await client.get_account_snapshot()
         return snapshot.model_dump()

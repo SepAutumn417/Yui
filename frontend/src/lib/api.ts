@@ -8,7 +8,14 @@ export async function fetchAPI(path: string, options?: RequestInit) {
             ...options?.headers,
         },
     });
-    if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    if (!res.ok) {
+        let errDetail = `API Error: ${res.status}`;
+        try {
+            const errData = await res.json();
+            if (errData.detail) errDetail = errData.detail;
+        } catch { } // ignore JSON parse errors
+        throw new Error(errDetail);
+    }
     return res.json();
 }
 
