@@ -1,0 +1,8 @@
+# 交易参数配置
+# 可在此修改交易品种、杠杆等参数
+
+symbol: BTCUSDT
+leverage: 10
+margin_type: CROSSED
+trade_interval_seconds: 60
+max_open_positions: 3

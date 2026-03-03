@@ -1,0 +1,178 @@
+"""
+AI Agent 协调器
+
+系统核心，协调市场分析、LLM 决策、风控审查、订单执行的完整交易循环。
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime
+from typing import Optional
+
+from loguru import logger
+
+from app.config import get_settings
+from app.execution import ExecutionEngine, get_binance_client
+from app.market import MarketAnalyzer
+from app.models import AccountSnapshot, TradeSignal, TradeRecord
+from app.risk import RiskManager
+from app.strategy import LLMEngine
+
+
+class AgentState:
+    """Agent 运行状态"""
+
+    def __init__(self) -> None:
+        self.is_running: bool = False
+        self.last_decision: Optional[TradeSignal] = None
+        self.last_decision_time: Optional[datetime] = None
+        self.trade_history: list[TradeRecord] = []
+        self.daily_pnl: float = 0.0
+        self.daily_trade_count: int = 0
+        self.consecutive_losses: int = 0
+        self.total_trades: int = 0
+        self.total_pnl: float = 0.0
+        self.start_time: Optional[datetime] = None
+
+    def to_dict(self) -> dict:
+        return {
+            "is_running": self.is_running,
+            "last_decision": self.last_decision.model_dump() if self.last_decision else None,
+            "last_decision_time": self.last_decision_time.isoformat() if self.last_decision_time else None,
+            "daily_pnl": self.daily_pnl,
+            "daily_trade_count": self.daily_trade_count,
+            "consecutive_losses": self.consecutive_losses,
+            "total_trades": self.total_trades,
+            "total_pnl": self.total_pnl,
+            "start_time": self.start_time.isoformat() if self.start_time else None,
+            "recent_trades": [t.model_dump() for t in self.trade_history[-10:]],
+        }
+
+
+class AgentCoordinator:
+    """AI Agent 协调器 — 交易主循环"""
+
+    def __init__(self) -> None:
+        self.state = AgentState()
+        self._market = MarketAnalyzer()
+        self._llm = LLMEngine()
+        self._risk = RiskManager()
+        self._executor = ExecutionEngine()
+        self._binance = get_binance_client()
+        self._loop_task: Optional[asyncio.Task] = None
+
+    async def start(self) -> None:
+        """启动 Agent 交易循环"""
+        if self.state.is_running:
+            logger.warning("Agent 已在运行中")
+            return
+
+        # 连接币安
+        await self._binance.connect()
+
+        self.state.is_running = True
+        self.state.start_time = datetime.now()
+        self._loop_task = asyncio.create_task(self._trading_loop())
+        logger.info("🚀 Agent 已启动")
+
+    async def stop(self) -> None:
+        """停止 Agent"""
+        self.state.is_running = False
+        if self._loop_task:
+            self._loop_task.cancel()
+            try:
+                await self._loop_task
+            except asyncio.CancelledError:
+                pass
+        await self._binance.disconnect()
+        logger.info("⏹️ Agent 已停止")
+
+    async def _trading_loop(self) -> None:
+        """交易主循环"""
+        settings = get_settings()
+        interval = settings.trading.trade_interval_seconds
+
+        while self.state.is_running:
+            try:
+                await self._execute_one_cycle()
+            except Exception as e:
+                logger.error(f"交易循环异常: {e}")
+
+            # 等待下一个周期
+            await asyncio.sleep(interval)
+
+    async def _execute_one_cycle(self) -> None:
+        """执行一个完整的交易决策周期"""
+        settings = get_settings()
+        symbol = settings.trading.symbol
+
+        logger.info(f"━━━ 开始新的决策周期 [{symbol}] ━━━")
+
+        # 1. 获取市场快照
+        market = await self._market.get_market_snapshot(symbol)
+        logger.info(f"📊 市场: {market.market_summary}")
+
+        # 2. 获取账户状态
+        account = await self._binance.get_account_snapshot()
+        account.daily_pnl = self.state.daily_pnl
+        account.daily_trade_count = self.state.daily_trade_count
+        account.consecutive_losses = self.state.consecutive_losses
+
+        # 3. LLM 决策
+        signal = await self._llm.make_decision(market, account)
+        self.state.last_decision = signal
+        self.state.last_decision_time = datetime.now()
+
+        # 4. 风控审查
+        risk_result = self._risk.check(signal, account)
+
+        # 创建交易记录
+        record = TradeRecord(
+            signal=signal,
+            risk_approved=risk_result.approved,
+            risk_reject_reason=risk_result.reason if not risk_result.approved else None,
+        )
+
+        if not risk_result.approved:
+            logger.warning(f"🛡️ 风控拒绝: {risk_result.reason}")
+            self.state.trade_history.append(record)
+            return
+
+        # 5. 执行订单
+        if signal.action != "HOLD":
+            result = await self._executor.execute_signal(signal)
+            record.order = result
+            self.state.daily_trade_count += 1
+            self.state.total_trades += 1
+
+            if result and result.realized_pnl != 0:
+                self.state.daily_pnl += result.realized_pnl
+                self.state.total_pnl += result.realized_pnl
+                record.pnl = result.realized_pnl
+
+                if result.realized_pnl < 0:
+                    self.state.consecutive_losses += 1
+                else:
+                    self.state.consecutive_losses = 0
+
+        self.state.trade_history.append(record)
+        logger.info("━━━ 决策周期结束 ━━━\n")
+
+    async def execute_once(self) -> dict:
+        """手动执行一次决策（API 调用）"""
+        if not self._binance._client:
+            await self._binance.connect()
+        await self._execute_one_cycle()
+        return self.state.to_dict()
+
+
+# 全局单例
+_agent: Optional[AgentCoordinator] = None
+
+
+def get_agent() -> AgentCoordinator:
+    global _agent
+    if _agent is None:
+        _agent = AgentCoordinator()
+    return _agent

@@ -1,0 +1,136 @@
+"""
+REST API 路由
+
+提供给前端看板和外部调用的 HTTP API。
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+from loguru import logger
+
+from app.agent import get_agent
+from app.config import get_settings
+from app.execution import get_binance_client
+
+router = APIRouter(prefix="/api", tags=["trading"])
+
+
+# ─────────────────── Agent 控制 ───────────────────
+
+@router.post("/agent/start")
+async def start_agent():
+    """启动 AI Agent"""
+    agent = get_agent()
+    await agent.start()
+    return {"status": "started", "message": "Agent 已启动"}
+
+
+@router.post("/agent/stop")
+async def stop_agent():
+    """停止 AI Agent"""
+    agent = get_agent()
+    await agent.stop()
+    return {"status": "stopped", "message": "Agent 已停止"}
+
+
+@router.get("/agent/status")
+async def get_agent_status():
+    """获取 Agent 运行状态"""
+    agent = get_agent()
+    return agent.state.to_dict()
+
+
+@router.post("/agent/execute-once")
+async def execute_once():
+    """手动执行一次交易决策"""
+    agent = get_agent()
+    result = await agent.execute_once()
+    return result
+
+
+# ─────────────────── 账户信息 ───────────────────
+
+@router.get("/account/balance")
+async def get_balance():
+    """获取账户余额"""
+    client = get_binance_client()
+    if not client._client:
+        await client.connect()
+    balance = await client.get_account_balance()
+    return balance.model_dump()
+
+
+@router.get("/account/positions")
+async def get_positions():
+    """获取当前持仓"""
+    client = get_binance_client()
+    if not client._client:
+        await client.connect()
+    positions = await client.get_positions()
+    return [p.model_dump() for p in positions]
+
+
+@router.get("/account/snapshot")
+async def get_account_snapshot():
+    """获取完整账户快照"""
+    client = get_binance_client()
+    if not client._client:
+        await client.connect()
+    snapshot = await client.get_account_snapshot()
+    return snapshot.model_dump()
+
+
+# ─────────────────── 市场数据 ───────────────────
+
+@router.get("/market/price/{symbol}")
+async def get_price(symbol: str = "BTCUSDT"):
+    """获取当前价格"""
+    client = get_binance_client()
+    if not client._client:
+        await client.connect()
+    price = await client.get_symbol_price(symbol)
+    return {"symbol": symbol, "price": price}
+
+
+@router.get("/market/snapshot/{symbol}")
+async def get_market_snapshot(symbol: str = "BTCUSDT"):
+    """获取市场状态快照"""
+    from app.market import MarketAnalyzer
+    analyzer = MarketAnalyzer()
+    snapshot = await analyzer.get_market_snapshot(symbol)
+    return snapshot.model_dump()
+
+
+# ─────────────────── 风控配置 ───────────────────
+
+@router.get("/risk/config")
+async def get_risk_config():
+    """获取当前风控参数"""
+    settings = get_settings()
+    risk = settings.risk
+    return {
+        k: v for k, v in risk.__dict__.items()
+        if not k.startswith("_")
+    }
+
+
+@router.put("/risk/config")
+async def update_risk_config(config: dict):
+    """更新风控参数"""
+    settings = get_settings()
+    settings.risk.update(**config)
+    # 通知风控管理器重新加载
+    agent = get_agent()
+    agent._risk.reload_config()
+    return {"status": "updated", "config": config}
+
+
+# ─────────────────── 交易历史 ───────────────────
+
+@router.get("/trades/history")
+async def get_trade_history(limit: int = 50):
+    """获取交易历史"""
+    agent = get_agent()
+    trades = agent.state.trade_history[-limit:]
+    return [t.model_dump() for t in trades]

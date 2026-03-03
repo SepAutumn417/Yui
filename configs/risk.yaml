@@ -1,0 +1,11 @@
+# 风控参数配置
+# 用户可通过 Web 界面编辑，修改后自动保存到此文件
+
+max_position_size_pct: 10.0       # 单笔最大仓位占比 (%)
+max_daily_loss_pct: 5.0            # 日最大亏损占比 (%)
+max_single_loss_pct: 2.0           # 单笔最大亏损占比 (%)
+stop_loss_pct: 1.5                 # 默认止损比例 (%)
+take_profit_pct: 3.0               # 默认止盈比例 (%)
+max_leverage: 20                   # 最大杠杆倍数
+cooldown_after_consecutive_losses: 3  # 连续亏损次数后冷却
+cooldown_minutes: 30               # 冷却时长 (分钟)
