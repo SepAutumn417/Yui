@@ -1,12 +1,13 @@
 {
-    "venvPath": ".",
+    "venvPath": "F:/Yui/backend",
     "venv": ".venv",
     "pythonVersion": "3.11",
     "executionEnvironments": [
         {
             "root": ".",
             "extraPaths": [
-                "."
+                "F:/Yui/backend/.venv/Lib/site-packages",
+                "F:/Yui/backend"
             ]
         }
     ]
