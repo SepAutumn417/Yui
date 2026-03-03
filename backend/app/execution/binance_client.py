@@ -99,17 +99,17 @@ class BinanceClient:
 
         positions = []
         for p in positions_data:
-            qty = float(p["positionAmt"])
+            qty = float(p.get("positionAmt", 0))
             if abs(qty) > 0:  # 只返回有仓位的
                 positions.append(PositionInfo(
-                    symbol=p["symbol"],
-                    position_side=p["positionSide"],
+                    symbol=p.get("symbol", ""),
+                    position_side=p.get("positionSide", "BOTH"),
                     quantity=qty,
-                    entry_price=float(p["entryPrice"]),
-                    mark_price=float(p["markPrice"]),
-                    unrealized_pnl=float(p["unRealizedProfit"]),
-                    leverage=int(p["leverage"]),
-                    margin_type=p["marginType"],
+                    entry_price=float(p.get("entryPrice", 0)),
+                    mark_price=float(p.get("markPrice", 0)),
+                    unrealized_pnl=float(p.get("unRealizedProfit", 0)),
+                    leverage=int(p.get("leverage", 1)),
+                    margin_type=p.get("marginType", "cross"),
                     liquidation_price=float(p.get("liquidationPrice", 0)),
                 ))
         return positions
