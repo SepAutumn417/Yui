@@ -27,7 +27,9 @@ class KlineData:
         "quote_volume", "trades", "is_closed",
     )
 
-    def __init__(self, data: dict) -> None:
+    def __init__(self, data: dict | Any) -> None:
+        if not data:
+            data = {}
         k = data.get("k", data)
         self.symbol: str = k.get("s", "")
         self.interval: str = k.get("i", "")
@@ -67,7 +69,9 @@ class TickerData:
         "high", "low", "volume", "quote_volume",
     )
 
-    def __init__(self, data: dict) -> None:
+    def __init__(self, data: dict | Any) -> None:
+        if not data:
+            data = {}
         self.symbol: str = data.get("s", "")
         self.price: float = float(data.get("c", 0))
         self.price_change_pct: float = float(data.get("P", 0))
@@ -201,7 +205,8 @@ class MarketDataFeed:
     async def _load_kline_history(self, symbol: str, interval: str = "1h", limit: int = 100) -> None:
         """加载历史 K 线到缓存"""
         try:
-            klines = await self._binance.get_klines(symbol, interval, limit)
+            from typing import cast
+            klines = cast(list[dict[str, Any]], await self._binance.get_klines(symbol, interval, limit))
             self._kline_history[symbol] = klines
             if klines:
                 self._latest_price[symbol] = klines[-1]["close"]
@@ -285,7 +290,7 @@ class MarketDataFeed:
         if symbol not in self._kline_history:
             self._kline_history[symbol] = []
 
-        history = self._kline_history[symbol]
+        history: list[dict[str, Any]] = self._kline_history[symbol]
         new_bar = {
             "timestamp": kline.open_time,
             "open": kline.open,
@@ -306,7 +311,8 @@ class MarketDataFeed:
 
         # 保持最多 200 条
         if len(history) > 200:
-            self._kline_history[symbol] = history[-200:]
+            from typing import cast
+            self._kline_history[symbol] = cast(list[dict[str, Any]], history[-200:])
 
 
 # 全局单例
